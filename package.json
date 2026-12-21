@@ -1,0 +1,10 @@
+{
+  "name": "biome-monorepo-bug-reproduction",
+  "private": true,
+  "scripts": {
+    "repro": "cd packages/app && biome check --config-path=biome.fixtures.json fixtures"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11"
+  }
+}
