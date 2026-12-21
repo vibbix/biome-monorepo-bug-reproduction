@@ -1,8 +1,7 @@
 # Biome `--config-path` ignored in a monorepo (regression in 2.6.10)
-
-<details>
-Fix pending in https://github.com/biomejs/biome/pull/13819
-</details>
+> [!NOTE]
+> Issue filed here: biomejs/biome#13825
+> Upstream PR is here: biomejs/biome#13819
 
 When `--config-path` is passed from inside a monorepo package, Biome resolves
 the project root up to the monorepo root instead of honoring the supplied file.
