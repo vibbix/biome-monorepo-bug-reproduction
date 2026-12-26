@@ -1,68 +1,65 @@
-# Biome `--config-path` ignored in a monorepo (regression in 2.6.10)
+# Biome `--config-path` ignored in a monorepo
 > [!NOTE]
 > Issue filed here: biomejs/biome#13825
-> Upstream PR is here: biomejs/biome#13819
+> Upstream PR is here: biomejs/biome#13862
 
-When `--config-path` is passed from inside a monorepo package, Biome resolves
-the project root up to the monorepo root instead of honoring the supplied file.
-The explicit config's `includes` then match nothing, and auto-discovered nested
-`biome.json` files override its settings.
+When a package has its own `biome.json`, it replaces the file passed with
+`--config-path`.
+
+These bugs affect every 2.x minor since 2.1. They're easier to trigger since
+2.6.10, which scans the project by default for its Tailwind rules
+(biomejs/biome#13608).
 
 ## Layout
 
 ```
-biome.json                                  { "root": true }       (monorepo root)
-packages/app/biome.json                      root: false, excludes fixtures/
-packages/app/biome.fixtures.json             root: false, lints fixtures/**   <- passed via --config-path
-packages/app/fixtures/bad.js                  debugger;
-packages/app/fixtures/nested/biome.json       root: false, linter disabled
-packages/app/fixtures/nested/bad.js           debugger;
+biome.json                                root: true, noDebugger off (monorepo root)
+packages/app/biome.json                   root: false, excludes fixtures/
+packages/app/biome.fixtures.json          root: false, lints fixtures/**
+packages/app/biome.fixtures-root.json     root: true, lints fixtures/**
+packages/app/fixtures/bad.js              debugger;
+packages/app/fixtures/nested/biome.json   root: false, linter disabled
+packages/app/fixtures/nested/bad.js       debugger;
+packages/extends-root/biome.json          root: false, extends "//"
+packages/extends-root/index.js            debugger;
 ```
 
 ## Reproduce
 
 ```sh
 npm install
-npm run repro
-# equivalently:
-cd packages/app && npx @biomejs/biome@2.6.11 check --config-path=biome.fixtures.json fixtures
+npm run repro       # --config-path=biome.fixtures.json
+npm run repro:root  # the same config, with "root": true
 ```
 
-## Expected
+**Expected:** `fixtures/bad.js` reports `lint/suspicious/noDebugger`.
 
-`biome.fixtures.json` is the config for the run. Both `fixtures/bad.js` and
-`fixtures/nested/bad.js` report `lint/suspicious/noDebugger` (the nested
-`biome.json` that disables the linter must not override the supplied file), and
-`biome.fixtures.json` is treated as root even though it sets `"root": false`.
+**Actual:** `Checked 0 files`. `packages/app/biome.json` replaces the supplied
+config, and it excludes `fixtures/`.
 
-## Actual (2.6.11)
-
-```
-Checked 0 files
-```
-
-No diagnostics. The `fixtures/**` includes in `biome.fixtures.json` resolve
-against the monorepo root rather than `packages/app`, so nothing matches.
-
-## When it broke
-
-Verified by running each published binary against this repro:
-
-| Version        | Result                                   |
-| -------------- | ---------------------------------------- |
-| 2.6.5 - 2.6.9  | Checks 3 files, both `debugger;` flagged |
-| 2.6.10         | Checks 0 files, no diagnostics           |
-| 2.6.11         | Checks 0 files, no diagnostics           |
-
-The regression shipped in **2.6.10**.
+Editors that set `biome.configurationPath` have the same problem.
 
 ## Workaround
+
 ```sh
-cd packages/app && biome lint --skip=tailwind --config-path=biome.fixtures.json fixtures
+cd packages/app && npx biome lint --skip=tailwind --config-path=biome.fixtures.json fixtures
 ```
 
-On `2.6.10` and `2.6.11` this checks all the files and flags the issue.
+This only works for `biome lint`, and only if you don't use the Tailwind rules or
+a project rule such as `noImportCycles`. It doesn't help when the supplied config
+sets `"root": true`.
 
-It's just a workaround (caused by biomejs/biome#13608), and only works for me
-because I don't use Tailwind. It doens't fix `biome check`, or if i have `noImportCycles`
-enabled.
+## `"extends": "//"` fails with `--config-path`
+
+> [!NOTE]
+> Separate issue: biomejs/biome#13863
+
+```sh
+npm run repro:extends
+```
+
+**Expected:** nothing is reported, because the monorepo root turns `noDebugger`
+off. That's what happens without `--config-path`.
+
+**Actual:** Biome fails with "no project was registered". Before 2.6.10 it ran, but
+ignored the root config.

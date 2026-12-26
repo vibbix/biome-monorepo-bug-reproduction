@@ -1,1 +1,4 @@
-{ "root": true }
+{
+  "root": true,
+  "linter": { "rules": { "suspicious": { "noDebugger": "off" } } }
+}

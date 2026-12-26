@@ -1,0 +1,9 @@
+{
+  "root": true,
+  "files": {
+    "includes": ["fixtures/**"]
+  },
+  "linter": {
+    "enabled": true
+  }
+}

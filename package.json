@@ -2,7 +2,9 @@
   "name": "biome-monorepo-bug-reproduction",
   "private": true,
   "scripts": {
-    "repro": "cd packages/app && biome check --config-path=biome.fixtures.json fixtures"
+    "repro": "cd packages/app && biome check --config-path=biome.fixtures.json fixtures",
+    "repro:root": "cd packages/app && biome check --config-path=biome.fixtures-root.json fixtures",
+    "repro:extends": "cd packages/extends-root && biome lint --config-path=biome.json index.js"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11"
