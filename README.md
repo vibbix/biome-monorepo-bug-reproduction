@@ -55,3 +55,14 @@ Verified by running each published binary against this repro:
 | 2.6.11         | Checks 0 files, no diagnostics           |
 
 The regression shipped in **2.6.10**.
+
+## Workaround
+```sh
+cd packages/app && biome lint --skip=tailwind --config-path=biome.fixtures.json fixtures
+```
+
+On `2.6.10` and `2.6.11` this checks all the files and flags the issue.
+
+It's just a workaround (caused by biomejs/biome#13608), and only works for me
+because I don't use Tailwind. It doens't fix `biome check`, or if i have `noImportCycles`
+enabled.
