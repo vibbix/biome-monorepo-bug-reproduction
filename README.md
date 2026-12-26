@@ -1,14 +1,14 @@
 # Biome `--config-path` ignored in a monorepo
 > [!NOTE]
-> Issue filed here: biomejs/biome#13825
-> Upstream PR is here: biomejs/biome#13862
+> Issue filed here: https://github.com/biomejs/biome/issues/13825
+> Upstream PR is here: https://github.com/biomejs/biome/pull/13862
 
 When a package has its own `biome.json`, it replaces the file passed with
 `--config-path`.
 
 These bugs affect every 2.x minor since 2.1. They're easier to trigger since
 2.6.10, which scans the project by default for its Tailwind rules
-(biomejs/biome#13608).
+(https://github.com/biomejs/biome/pull/13608).
 
 ## Layout
 
@@ -22,6 +22,9 @@ packages/app/fixtures/nested/biome.json   root: false, linter disabled
 packages/app/fixtures/nested/bad.js       debugger;
 packages/extends-root/biome.json          root: false, extends "//"
 packages/extends-root/index.js            debugger;
+shared-server/biome.json                  root: true, linter disabled
+shared-server/biome.custom.json           root: true, linter enabled
+shared-server/index.js                    debugger;
 ```
 
 ## Reproduce
@@ -52,7 +55,7 @@ sets `"root": true`.
 ## `"extends": "//"` fails with `--config-path`
 
 > [!NOTE]
-> Separate issue: biomejs/biome#13863
+> Separate issue: https://github.com/biomejs/biome/issues/13863
 
 ```sh
 npm run repro:extends
@@ -63,3 +66,20 @@ off. That's what happens without `--config-path`.
 
 **Actual:** Biome fails with "no project was registered". Before 2.6.10 it ran, but
 ignored the root config.
+
+## Editor stops using its `configurationPath` after `biome lint --use-server`
+
+> [!NOTE]
+> Separate issue: https://github.com/biomejs/biome/issues/13864
+
+This one doesn't need a monorepo, so open `shared-server/` as its own folder. Its
+VS Code settings point `biome.configurationPath` to `biome.custom.json`. The editor
+and the terminal must use the same Biome version to share a server.
+
+1. Open `shared-server/index.js` in the editor. `noDebugger` is reported.
+2. Run `npm run repro:shared-server` in a terminal.
+3. Edit `index.js`.
+
+**Expected:** `noDebugger` is still reported.
+
+**Actual:** it's gone, because the editor now uses `biome.json`.
